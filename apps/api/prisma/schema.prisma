@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Agency {
+  id         Int         @id @default(autoincrement())
+  name       String      @unique
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+  formations Formation[]
+
+  @@map("agencies")
+}
+
+model Formation {
+  id              Int      @id @default(autoincrement())
+  sourceId        String   @unique @map("source_id")
+  agencyId        Int      @map("agency_id")
+  agency          Agency   @relation(fields: [agencyId], references: [id], onDelete: Restrict)
+  procurementType String   @map("procurement_type")
+  formationType   String   @map("formation_type")
+  positionCode    String?  @map("position_code")
+  positionName    String   @map("position_name")
+  educationGroup  String?  @map("education_group")
+  educationName   String?  @map("education_name")
+  placement       String?
+  quantity        Int?
+  minAge          Int?     @map("min_age")
+  maxAge          Int?     @map("max_age")
+  minIncome       Int?     @map("min_income")
+  maxIncome       Int?     @map("max_income")
+  jobDescription  String?  @map("job_description")
+  isDisability    Boolean  @default(false) @map("is_disability")
+  needStr         Json?    @map("need_str")
+  requirements    Json?
+  rawData         Json?    @map("raw_data")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([agencyId])
+  @@index([formationType])
+  @@index([positionName])
+  @@map("formations")
+}

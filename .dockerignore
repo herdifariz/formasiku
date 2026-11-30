@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+dist
+**/dist
+coverage
+.git
+.env
+.env.*
+*.log
+data/formasi-cpns.json
+.DS_Store
+Thumbs.db

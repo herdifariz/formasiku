@@ -1,0 +1,26 @@
+{
+  "name": "formasi-ku",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "verify": "pnpm typecheck && pnpm build",
+    "dev": "pnpm --parallel -r dev",
+    "dev:api": "pnpm --filter @formasiku/api dev",
+    "dev:web": "pnpm --filter @formasiku/web dev",
+    "import:formasi": "pnpm --filter @formasiku/api run import:formasi",
+    "prisma:generate": "pnpm --filter @formasiku/api prisma:generate",
+    "prisma:migrate": "pnpm --filter @formasiku/api prisma:migrate",
+    "prisma:migrate:deploy": "pnpm --filter @formasiku/api prisma:migrate:deploy",
+    "docker:config": "docker compose config",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "docker:migrate": "docker compose run --rm api pnpm --filter @formasiku/api prisma:migrate:deploy"
+  }
+}
