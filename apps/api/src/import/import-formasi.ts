@@ -1,13 +1,15 @@
 import 'dotenv/config';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { PrismaClient } from '@prisma/client';
-import { normalizeRecord, type NormalizedFormation } from './normalize';
-import { addReason, createImportReport, printReport, type ImportReport } from './report';
-import { validateRecord } from './validate';
+import { normalizeRecord, type NormalizedFormation } from './normalize.js';
+import { addReason, createImportReport, printReport, type ImportReport } from './report.js';
+import { validateRecord } from './validate.js';
 
 const BATCH_SIZE = 250;
-const DEFAULT_FILE = path.resolve(__dirname, '../../../../data/formasi-cpns.json');
+const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const DEFAULT_FILE = path.resolve(CURRENT_DIR, '../../../../data/formasi-cpns.json');
 
 function resolveInputFile(): string {
   const arg = process.argv[2];

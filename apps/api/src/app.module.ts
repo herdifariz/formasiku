@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { AgenciesModule } from './agencies/agencies.module';
-import { AppController } from './app.controller';
-import { DashboardModule } from './dashboard/dashboard.module';
-import { FormationsModule } from './formations/formations.module';
-import { PrismaModule } from './prisma/prisma.module';
+import { AgenciesModule } from './agencies/agencies.module.js';
+import { AppController } from './app.controller.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
+import { FormationsModule } from './formations/formations.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
   imports: [PrismaModule, DashboardModule, AgenciesModule, FormationsModule],

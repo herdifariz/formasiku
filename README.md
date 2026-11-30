@@ -82,6 +82,22 @@ Platform web pencarian dan eksplorasi formasi CPNS Seleksi CASN Nasional 2026. D
 
 Hanya endpoint daftar formasi yang membungkus response dengan `{ "data": ..., "meta": ... }`. Endpoint lain mengembalikan objek atau array langsung.
 
+Query `GET /api/v1/formations`:
+
+| Param | Keterangan |
+| --- | --- |
+| `q` | Pencarian umum: jabatan, pendidikan, atau lokasi (OR) |
+| `positionName` | Pencarian kata kunci pada nama jabatan |
+| `educationName` | Pencarian kata kunci pada nama pendidikan |
+| `placement` | Pencarian kata kunci pada lokasi penempatan |
+| `agencyId` | Filter instansi |
+| `formationType` | Filter jenis formasi |
+| `minIncome`, `maxIncome` | Filter rentang penghasilan (overlap) |
+| `sortBy`, `sortDir` | Sorting jabatan/jumlah kebutuhan |
+| `page`, `limit` | Pagination |
+
+Semua filter yang diisi digabung dengan AND. String kosong diabaikan.
+
 ## Deployment
 
 Lihat [`docs/deploy.md`](docs/deploy.md) untuk langkah Docker Compose/VPS, env produksi, smoke test, dan rollback.

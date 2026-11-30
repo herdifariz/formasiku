@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import type { SourceRecord } from './validate';
+import type { SourceRecord } from './validate.js';
 
 type JsonInput = Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput;
 

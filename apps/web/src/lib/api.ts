@@ -62,6 +62,9 @@ export interface FormationDetail {
 
 export interface FormationQuery {
   q?: string;
+  positionName?: string;
+  educationName?: string;
+  placement?: string;
   agencyId?: number;
   formationType?: string;
   minIncome?: number;
@@ -134,6 +137,9 @@ function buildQuery(params: FormationQuery): string {
   };
 
   append('q', params.q?.trim());
+  append('positionName', params.positionName?.trim());
+  append('educationName', params.educationName?.trim());
+  append('placement', params.placement?.trim());
   append('agencyId', params.agencyId);
   append('formationType', params.formationType);
   append('minIncome', params.minIncome);

@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ListFormationsDto } from './dto/list-formations.dto';
-import { FormationsService } from './formations.service';
+import { ListFormationsDto } from './dto/list-formations.dto.js';
+import { FormationsService } from './formations.service.js';
 
 @Controller('formations')
 export class FormationsController {

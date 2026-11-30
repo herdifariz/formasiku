@@ -20,6 +20,9 @@ const PAGE_SIZE = 20;
 
 const INITIAL_FILTERS: FilterState = {
   q: '',
+  positionName: '',
+  educationName: '',
+  placement: '',
   agencyId: '',
   formationType: '',
   minIncome: '',
@@ -48,6 +51,9 @@ export function HomePage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [summaryReloadKey, setSummaryReloadKey] = useState(0);
   const debouncedQuery = useDebouncedValue(filters.q, 300);
+  const debouncedPositionName = useDebouncedValue(filters.positionName, 300);
+  const debouncedEducationName = useDebouncedValue(filters.educationName, 300);
+  const debouncedPlacement = useDebouncedValue(filters.placement, 300);
   const minIncome = toOptionalNumber(filters.minIncome);
   const maxIncome = toOptionalNumber(filters.maxIncome);
   const incomeError =
@@ -94,6 +100,9 @@ export function HomePage() {
 
     fetchFormations({
       q: debouncedQuery,
+      positionName: debouncedPositionName,
+      educationName: debouncedEducationName,
+      placement: debouncedPlacement,
       agencyId: toOptionalNumber(filters.agencyId),
       formationType: filters.formationType || undefined,
       minIncome,
@@ -118,6 +127,9 @@ export function HomePage() {
     return () => controller.abort();
   }, [
     debouncedQuery,
+    debouncedPositionName,
+    debouncedEducationName,
+    debouncedPlacement,
     filters.agencyId,
     filters.formationType,
     filters.minIncome,

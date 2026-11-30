@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { ListFormationsDto, SortDirection, SortField } from './dto/list-formations.dto';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ListFormationsDto, SortDirection, SortField } from './dto/list-formations.dto.js';
 
 const MAX_INCOME = 2_147_483_647;
 
@@ -32,6 +32,21 @@ export class FormationsService {
         { educationName: { contains: keyword, mode: 'insensitive' } },
         { placement: { contains: keyword, mode: 'insensitive' } },
       ];
+    }
+
+    const positionName = dto.positionName?.trim();
+    if (positionName) {
+      where.positionName = { contains: positionName, mode: 'insensitive' };
+    }
+
+    const educationName = dto.educationName?.trim();
+    if (educationName) {
+      where.educationName = { contains: educationName, mode: 'insensitive' };
+    }
+
+    const placement = dto.placement?.trim();
+    if (placement) {
+      where.placement = { contains: placement, mode: 'insensitive' };
     }
 
     if (dto.agencyId !== undefined) {

@@ -15,6 +15,24 @@ export class ListFormationsDto {
   q?: string;
 
   @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsString()
+  @MaxLength(200)
+  positionName?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsString()
+  @MaxLength(200)
+  educationName?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsString()
+  @MaxLength(200)
+  placement?: string;
+
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @IsPositive()
