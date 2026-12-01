@@ -15,6 +15,9 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
     pages.push(value);
   }
 
+  const hasLastPage = pages.includes(totalPages);
+  const showGap = !hasLastPage && end < totalPages - 1;
+
   return (
     <nav className="pagination" aria-label="Navigasi halaman">
       <button
@@ -38,6 +41,19 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
             {value}
           </button>
         ))}
+
+        {showGap ? <span className="pagination__ellipsis" aria-hidden="true">…</span> : null}
+
+        {hasLastPage ? null : (
+          <button
+            className="pagination__page"
+            type="button"
+            key="last-page"
+            onClick={() => onPageChange(totalPages)}
+          >
+            {totalPages}
+          </button>
+        )}
       </div>
 
       <button

@@ -61,15 +61,12 @@ export interface FormationDetail {
 }
 
 export interface FormationQuery {
-  q?: string;
   positionName?: string;
   educationName?: string;
   placement?: string;
-  agencyId?: number;
-  formationType?: string;
-  minIncome?: number;
-  maxIncome?: number;
-  sortBy?: 'positionName' | 'quantity';
+  agencyIds?: number[];
+  formationTypes?: string[];
+  sortBy?: 'positionName' | 'quantity' | 'maxIncome';
   sortDir?: 'asc' | 'desc';
   page?: number;
   limit?: number;
@@ -136,14 +133,18 @@ function buildQuery(params: FormationQuery): string {
     query.set(key, String(value));
   };
 
-  append('q', params.q?.trim());
+  const appendArray = (key: string, values: Array<string | number> | undefined): void => {
+    values?.forEach((value) => {
+      if (value === '') return;
+      query.append(key, String(value));
+    });
+  };
+
   append('positionName', params.positionName?.trim());
   append('educationName', params.educationName?.trim());
   append('placement', params.placement?.trim());
-  append('agencyId', params.agencyId);
-  append('formationType', params.formationType);
-  append('minIncome', params.minIncome);
-  append('maxIncome', params.maxIncome);
+  appendArray('agencyIds', params.agencyIds);
+  appendArray('formationTypes', params.formationTypes?.map((value) => value.trim()));
   append('sortBy', params.sortBy);
   append('sortDir', params.sortDir);
   append('page', params.page);

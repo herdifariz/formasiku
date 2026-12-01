@@ -1,47 +1,46 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
+import { FilterSidebar } from '../components/FilterSidebar';
+import { FormationDetailDrawer } from '../components/FormationDetailDrawer';
 import { FormationList } from '../components/FormationList';
-import { FooterDisclaimer } from '../components/FooterDisclaimer';
 import { Pagination } from '../components/Pagination';
-import { FilterState, SearchFilterBar } from '../components/SearchFilterBar';
-import { SummaryCards } from '../components/SummaryCards';
+import { FilterState, SearchFilterBar, SortPreset } from '../components/SearchFilterBar';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import {
   fetchAgencies,
+  fetchFormation,
   fetchFormations,
   fetchSummary,
   getErrorMessage,
   type Agency,
   type DashboardSummary,
+  type FormationDetail,
   type FormationListResponse,
 } from '../lib/api';
 
 const PAGE_SIZE = 20;
 
 const INITIAL_FILTERS: FilterState = {
-  q: '',
   positionName: '',
   educationName: '',
   placement: '',
-  agencyId: '',
-  formationType: '',
-  minIncome: '',
-  maxIncome: '',
-  sortBy: 'positionName',
-  sortDir: 'asc',
+  agencyIds: [],
+  formationTypes: [],
+  sort: 'name_asc',
 };
 
-function toOptionalNumber(value: string): number | undefined {
-  if (value.trim() === '') return undefined;
-
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? Math.max(0, parsed) : undefined;
+function resolveSort(sort: SortPreset): { sortBy: 'positionName' | 'quantity' | 'maxIncome'; sortDir: 'asc' | 'desc' } {
+  if (sort === 'quantity_desc') return { sortBy: 'quantity', sortDir: 'desc' };
+  if (sort === 'salary_desc') return { sortBy: 'maxIncome', sortDir: 'desc' };
+  return { sortBy: 'positionName', sortDir: 'asc' };
 }
 
 export function HomePage() {
+  const { sourceId: routeSourceId } = useParams<{ sourceId?: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
-  const [summaryLoading, setSummaryLoading] = useState(true);
-  const [summaryError, setSummaryError] = useState<string | null>(null);
   const [agencies, setAgencies] = useState<Agency[]>([]);
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
   const [page, setPage] = useState(1);
@@ -49,41 +48,34 @@ export function HomePage() {
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [summaryReloadKey, setSummaryReloadKey] = useState(0);
-  const debouncedQuery = useDebouncedValue(filters.q, 300);
+  const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<FormationDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailReloadKey, setDetailReloadKey] = useState(0);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const debouncedPositionName = useDebouncedValue(filters.positionName, 300);
   const debouncedEducationName = useDebouncedValue(filters.educationName, 300);
   const debouncedPlacement = useDebouncedValue(filters.placement, 300);
-  const minIncome = toOptionalNumber(filters.minIncome);
-  const maxIncome = toOptionalNumber(filters.maxIncome);
-  const incomeError =
-    minIncome !== undefined && maxIncome !== undefined && minIncome > maxIncome
-      ? 'Penghasilan minimum tidak boleh lebih besar daripada penghasilan maksimum.'
-      : null;
+  const { sortBy, sortDir } = resolveSort(filters.sort);
 
   useEffect(() => {
     const controller = new AbortController();
 
-    setSummaryLoading(true);
-    setSummaryError(null);
+    fetchSummary(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setSummary(data);
+      })
+      .catch(() => undefined);
 
-    Promise.all([
-      fetchSummary(controller.signal),
-      fetchAgencies(controller.signal),
-    ])
-      .then(([summaryData, agencyData]) => {
-        setSummary(summaryData);
-        setAgencies(agencyData);
+    fetchAgencies(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setAgencies(data);
       })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setSummaryError(getErrorMessage(error));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setSummaryLoading(false);
-      });
+      .catch(() => undefined);
 
     return () => controller.abort();
-  }, [summaryReloadKey]);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -91,24 +83,14 @@ export function HomePage() {
     setListLoading(true);
     setListError(null);
 
-    if (incomeError) {
-      setList(null);
-      setListError(incomeError);
-      setListLoading(false);
-      return;
-    }
-
     fetchFormations({
-      q: debouncedQuery,
       positionName: debouncedPositionName,
       educationName: debouncedEducationName,
       placement: debouncedPlacement,
-      agencyId: toOptionalNumber(filters.agencyId),
-      formationType: filters.formationType || undefined,
-      minIncome,
-      maxIncome,
-      sortBy: filters.sortBy,
-      sortDir: filters.sortDir,
+      agencyIds: filters.agencyIds,
+      formationTypes: filters.formationTypes,
+      sortBy,
+      sortDir,
       page,
       limit: PAGE_SIZE,
     }, controller.signal)
@@ -126,20 +108,48 @@ export function HomePage() {
 
     return () => controller.abort();
   }, [
-    debouncedQuery,
     debouncedPositionName,
     debouncedEducationName,
     debouncedPlacement,
-    filters.agencyId,
-    filters.formationType,
-    filters.minIncome,
-    filters.maxIncome,
-    incomeError,
-    filters.sortBy,
-    filters.sortDir,
+    filters.agencyIds,
+    filters.formationTypes,
+    sortBy,
+    sortDir,
     page,
     reloadKey,
   ]);
+
+  useEffect(() => {
+    if (!routeSourceId) return;
+    setSelectedSourceId(routeSourceId);
+  }, [routeSourceId]);
+
+  useEffect(() => {
+    if (!selectedSourceId) {
+      setDetail(null);
+      setDetailError(null);
+      setDetailLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setDetailLoading(true);
+    setDetailError(null);
+    setDetail(null);
+
+    fetchFormation(selectedSourceId, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setDetail(data);
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setDetailError(getErrorMessage(error));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setDetailLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [selectedSourceId, detailReloadKey]);
 
   const handleFilterChange = (patch: Partial<FilterState>): void => {
     setFilters((current) => ({ ...current, ...patch }));
@@ -152,48 +162,71 @@ export function HomePage() {
     setReloadKey((value) => value + 1);
   };
 
+  const handleSelectFormation = (sourceId: string): void => {
+    setSelectedSourceId(sourceId);
+  };
+
+  const handleCloseDetail = useCallback((): void => {
+    setSelectedSourceId(null);
+    if (location.pathname.startsWith('/formasi/')) {
+      navigate('/', { replace: true });
+    }
+  }, [location.pathname, navigate]);
+
   const totalLabel = list
     ? `${new Intl.NumberFormat('id-ID').format(list.meta.total)} formasi ditemukan`
     : '';
 
   return (
     <main className="app-shell">
-      <AppHeader />
+      <div className="app-sticky">
+        <AppHeader lastUpdatedAt={summary?.lastUpdatedAt} />
 
-      <SummaryCards
-        summary={summary}
-        loading={summaryLoading}
-        error={summaryError}
-        onRetry={() => setSummaryReloadKey((value) => value + 1)}
-      />
+        <SearchFilterBar value={filters} onChange={handleFilterChange} />
+      </div>
 
-      <SearchFilterBar
-        value={filters}
-        agencies={agencies}
-        onChange={handleFilterChange}
-        onReset={handleReset}
-        incomeError={incomeError}
-      />
-
-      <section aria-labelledby="formation-list-title">
-        <div className="results-heading">
-          <h2 id="formation-list-title">Daftar formasi</h2>
-          <p>{totalLabel}</p>
-        </div>
-
-        <FormationList
-          items={list?.data ?? []}
-          loading={listLoading}
-          error={listError}
-          onRetry={() => setReloadKey((value) => value + 1)}
+      <div className="content-layout">
+        <FilterSidebar
+          value={filters}
+          agencies={agencies}
+          onChange={handleFilterChange}
+          onReset={handleReset}
+          open={sidebarOpen}
+          onToggle={() => setSidebarOpen((value) => !value)}
         />
 
-        {list ? (
-          <Pagination page={list.meta.page} totalPages={list.meta.totalPages} onPageChange={setPage} />
-        ) : null}
-      </section>
+        <section className="results-section" aria-labelledby="formation-list-title">
+          <div className="results-heading">
+            <h2 id="formation-list-title">Daftar formasi</h2>
+            <p>{totalLabel}</p>
+          </div>
 
-      <FooterDisclaimer lastUpdatedAt={summary?.lastUpdatedAt} />
+          <div className="formation-scroll" tabIndex={0}>
+            <FormationList
+              items={list?.data ?? []}
+              loading={listLoading}
+              error={listError}
+              onRetry={() => setReloadKey((value) => value + 1)}
+              onSelect={handleSelectFormation}
+              selectedSourceId={selectedSourceId}
+            />
+          </div>
+
+          {list ? (
+            <Pagination page={list.meta.page} totalPages={list.meta.totalPages} onPageChange={setPage} />
+          ) : null}
+        </section>
+      </div>
+
+      {selectedSourceId ? (
+        <FormationDetailDrawer
+          detail={detail}
+          loading={detailLoading}
+          error={detailError}
+          onClose={handleCloseDetail}
+          onRetry={() => setDetailReloadKey((value) => value + 1)}
+        />
+      ) : null}
     </main>
   );
 }

@@ -1,19 +1,32 @@
-import { Link } from 'react-router-dom';
-import type { FormationListItem } from '../lib/api';
+﻿import type { FormationListItem } from "../lib/api";
 
 interface FormationListProps {
   items: FormationListItem[];
   loading: boolean;
   error: string | null;
   onRetry: () => void;
+  onSelect: (sourceId: string) => void;
+  selectedSourceId: string | null;
 }
 
 function formatNumber(value: number | null): string {
-  if (value === null) return '-';
-  return new Intl.NumberFormat('id-ID').format(value);
+  if (value === null) return "-";
+  return new Intl.NumberFormat("id-ID").format(value);
 }
 
-export function FormationList({ items, loading, error, onRetry }: FormationListProps) {
+function truncateText(value: string | null, max = 50): string {
+  if (!value) return "-";
+  return value.length > max ? `${value.slice(0, max)}…` : value;
+}
+
+export function FormationList({
+  items,
+  loading,
+  error,
+  onRetry,
+  onSelect,
+  selectedSourceId,
+}: FormationListProps) {
   if (loading) {
     return (
       <div className="state-panel" aria-busy="true">
@@ -34,27 +47,44 @@ export function FormationList({ items, loading, error, onRetry }: FormationListP
   }
 
   if (items.length === 0) {
-    return <div className="state-panel">Tidak ada formasi yang cocok dengan pencarian ini.</div>;
+    return (
+      <div className="state-panel">
+        Tidak ada formasi yang cocok dengan pencarian ini.
+      </div>
+    );
   }
 
   return (
-    <div className="formation-grid">
+    <div className="formation-list">
       {items.map((item) => (
-        <Link className="formation-card" to={`/formasi/${item.sourceId}`} key={item.sourceId}>
-          <div className="formation-card__top">
-            <h3>{item.positionName}</h3>
+        <button
+          type="button"
+          className={`formation-row${selectedSourceId === item.sourceId ? " formation-row--active" : ""}`}
+          key={item.sourceId}
+          onClick={() => onSelect(item.sourceId)}
+        >
+          <div className="formation-row__main">
+            <div className="formation-row__title">
+              <h3>{item.positionName}</h3>
+            </div>
+            <p className="formation-row__agency">{item.agency.name}</p>
             <span className="badge">{item.formationType}</span>
           </div>
-          <p className="formation-card__agency">{item.agency.name}</p>
-          <dl className="formation-card__meta">
-            <dt>Lokasi</dt>
-            <dd>{item.placement ?? '-'}</dd>
-            <dt>Pendidikan</dt>
-            <dd>{item.educationName ?? '-'}</dd>
-            <dt>Kebutuhan</dt>
-            <dd>{formatNumber(item.quantity)} orang</dd>
+          <dl className="formation-row__meta">
+            <div>
+              <dt>Lokasi</dt>
+              <dd>{item.placement ?? "-"}</dd>
+            </div>
+            <div>
+              <dt>Pendidikan</dt>
+              <dd>{truncateText(item.educationName)}</dd>
+            </div>
+            <div className="formation-row__meta-item--quantity">
+              <dt>Kebutuhan</dt>
+              <dd>{formatNumber(item.quantity)} orang</dd>
+            </div>
           </dl>
-        </Link>
+        </button>
       ))}
     </div>
   );

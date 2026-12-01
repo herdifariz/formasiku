@@ -86,17 +86,15 @@ Query `GET /api/v1/formations`:
 
 | Param | Keterangan |
 | --- | --- |
-| `q` | Pencarian umum: jabatan, pendidikan, atau lokasi (OR) |
 | `positionName` | Pencarian kata kunci pada nama jabatan |
 | `educationName` | Pencarian kata kunci pada nama pendidikan |
 | `placement` | Pencarian kata kunci pada lokasi penempatan |
-| `agencyId` | Filter instansi |
-| `formationType` | Filter jenis formasi |
-| `minIncome`, `maxIncome` | Filter rentang penghasilan (overlap) |
-| `sortBy`, `sortDir` | Sorting jabatan/jumlah kebutuhan |
+| `agencyIds` | Filter instansi; dapat diulang, mis. `agencyIds=1&agencyIds=2` (OR dalam grup) |
+| `formationTypes` | Filter jenis formasi; dapat diulang, mis. `formationTypes=UMUM&formationTypes=LULUSAN_TERBAIK` (OR dalam grup) |
+| `sortBy`, `sortDir` | Sorting `positionName`, `quantity`, `maxIncome` (`asc`/`desc`) |
 | `page`, `limit` | Pagination |
 
-Semua filter yang diisi digabung dengan AND. String kosong diabaikan.
+`agencyId` dan `formationType` dalam bentuk tunggal masih diterima sebagai fallback. Filter antargrup digabung dengan AND. String kosong diabaikan.
 
 ## Deployment
 

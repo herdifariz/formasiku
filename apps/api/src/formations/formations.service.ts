@@ -1,9 +1,7 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ListFormationsDto, SortDirection, SortField } from './dto/list-formations.dto.js';
-
-const MAX_INCOME = 2_147_483_647;
 
 interface RequirementItem {
   id: string | null;
@@ -19,20 +17,7 @@ export class FormationsService {
     const page = dto.page ?? 1;
     const limit = dto.limit ?? 20;
 
-    if (dto.minIncome !== undefined && dto.maxIncome !== undefined && dto.minIncome > dto.maxIncome) {
-      throw new BadRequestException('minIncome tidak boleh lebih besar dari maxIncome');
-    }
-
     const where: Prisma.FormationWhereInput = {};
-    const keyword = dto.q?.trim();
-
-    if (keyword) {
-      where.OR = [
-        { positionName: { contains: keyword, mode: 'insensitive' } },
-        { educationName: { contains: keyword, mode: 'insensitive' } },
-        { placement: { contains: keyword, mode: 'insensitive' } },
-      ];
-    }
 
     const positionName = dto.positionName?.trim();
     if (positionName) {
@@ -49,17 +34,14 @@ export class FormationsService {
       where.placement = { contains: placement, mode: 'insensitive' };
     }
 
-    if (dto.agencyId !== undefined) {
-      where.agencyId = dto.agencyId;
+    const agencyIds = dto.agencyIds ?? dto.agencyId;
+    if (agencyIds?.length) {
+      where.agencyId = { in: agencyIds };
     }
 
-    if (dto.formationType?.trim()) {
-      where.formationType = dto.formationType.trim().toUpperCase();
-    }
-
-    if (dto.minIncome !== undefined || dto.maxIncome !== undefined) {
-      where.minIncome = { lte: dto.maxIncome ?? MAX_INCOME };
-      where.maxIncome = { gte: dto.minIncome ?? 0 };
+    const formationTypes = dto.formationTypes ?? dto.formationType;
+    if (formationTypes?.length) {
+      where.formationType = { in: formationTypes.map((value) => value.trim().toUpperCase()) };
     }
 
     const sortBy: SortField = dto.sortBy ?? 'positionName';
@@ -67,7 +49,9 @@ export class FormationsService {
     const orderBy: Prisma.FormationOrderByWithRelationInput[] =
       sortBy === 'quantity'
         ? [{ quantity: sortDir }, { sourceId: 'asc' }]
-        : [{ positionName: sortDir }, { sourceId: 'asc' }];
+        : sortBy === 'maxIncome'
+          ? [{ maxIncome: sortDir }, { sourceId: 'asc' }]
+          : [{ positionName: sortDir }, { sourceId: 'asc' }];
 
     const [data, total] = await Promise.all([
       this.prisma.formation.findMany({
