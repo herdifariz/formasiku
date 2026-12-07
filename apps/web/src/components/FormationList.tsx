@@ -73,7 +73,7 @@ export function FormationList({
           <dl className="formation-row__meta">
             <div>
               <dt>Lokasi</dt>
-              <dd>{item.placement ?? "-"}</dd>
+              <dd>{truncateText(item.placement ?? "-")}</dd>
             </div>
             <div>
               <dt>Pendidikan</dt>
