@@ -72,7 +72,7 @@ export interface FormationQuery {
   limit?: number;
 }
 
-const BASE_URL = '/api/v1';
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL?.trim() || '/api/v1').replace(/\/+$/, '');
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {

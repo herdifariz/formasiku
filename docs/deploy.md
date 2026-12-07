@@ -2,6 +2,8 @@
 
 Target: satu VPS dengan Docker Compose. Nginx melayani build web dan mem-proxy `/api/` ke service API, sehingga frontend memakai base URL relatif `/api/v1`.
 
+> Untuk shared hosting (web statis + API Node di subdomain, tanpa Docker/proxy same-origin), lihat bagian "Shared hosting" di `README.md`. Mode split deploy memakai `VITE_API_BASE_URL` saat build web dan `WEB_ORIGIN` untuk CORS API.
+
 ## Prasyarat
 
 - VPS dengan Docker Engine dan Docker Compose v2

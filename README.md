@@ -1,4 +1,4 @@
-# FormasiKu
+﻿# FormasiKu
 
 Platform web pencarian dan eksplorasi formasi CPNS Seleksi CASN Nasional 2026. Data bersifat salinan sumber dan dapat berubah; aplikasi menampilkan tanggal pembaruan dataset, bukan klaim real-time.
 
@@ -7,14 +7,14 @@ Platform web pencarian dan eksplorasi formasi CPNS Seleksi CASN Nasional 2026. D
 - Node.js `>=20` (dikembangkan dengan Node 24)
 - pnpm `12.23.0` (disarankan via Corepack)
 - PostgreSQL/Supabase yang sudah dibuat
-- Docker + Docker Compose v2 untuk deployment
+- Docker + Docker Compose v2 untuk deployment VPS
 
 ## Struktur
 
-- `apps/api` — NestJS + Prisma REST API
-- `apps/web` — React + Vite SPA
-- `data/formasi-cpns.json` — dataset sumber (tidak ikut commit)
-- `docs/deploy.md` — panduan deployment VPS/Docker Compose
+- `apps/api` - NestJS + Prisma REST API
+- `apps/web` - React + Vite SPA
+- `data/formasi-cpns.json` - dataset sumber (tidak ikut commit)
+- `docs/deploy.md` - panduan deployment VPS/Docker Compose
 
 ## Setup lokal
 
@@ -32,7 +32,7 @@ Platform web pencarian dan eksplorasi formasi CPNS Seleksi CASN Nasional 2026. D
    cp apps/api/.env.example apps/api/.env
    ```
 
-   Isi `DATABASE_URL` dengan Supabase session pooler (port `5432`). `PORT` dan `WEB_ORIGIN` opsional.
+   Isi `DATABASE_URL` dengan Supabase session pooler (port `5432`). `PORT` opsional. `WEB_ORIGIN` adalah origin web yang diizinkan CORS (default `http://localhost:5173`).
 
 3. Siapkan database dan data:
 
@@ -53,6 +53,19 @@ Platform web pencarian dan eksplorasi formasi CPNS Seleksi CASN Nasional 2026. D
    - Web: `http://localhost:5173`
    - API: `http://localhost:3000`
    - Health: `http://localhost:3000/health`
+
+Catatan: `pnpm dev:api` menjalankan `tsc --watch` + `node --watch dist/main.js` (mode ESM, sama seperti build Docker) agar decorator metadata NestJS tetap ter-emit.
+
+## Env
+
+| Variabel | Dipakai | Keterangan |
+| --- | --- | --- |
+| `DATABASE_URL` | API | Koneksi PostgreSQL/Supabase (session pooler `:5432`) |
+| `PORT` | API | Port API (default `3000`; hosting bisa mengisi otomatis) |
+| `WEB_ORIGIN` | API | Origin web yang diizinkan CORS, mis. `https://domainanda.com` |
+| `VITE_API_BASE_URL` | Web (build) | Base URL API. Kosong/default `/api/v1` untuk dev lokal (proxy Vite) atau Docker same-origin. Untuk split deploy isi URL penuh, mis. `https://api.domainanda.com/api/v1` |
+
+`VITE_API_BASE_URL` di-bake saat build web; ganti URL API = build ulang web.
 
 ## Script penting
 
@@ -98,4 +111,37 @@ Query `GET /api/v1/formations`:
 
 ## Deployment
 
-Lihat [`docs/deploy.md`](docs/deploy.md) untuk langkah Docker Compose/VPS, env produksi, smoke test, dan rollback.
+- **VPS/Docker Compose (same-origin):** lihat [`docs/deploy.md`](docs/deploy.md).
+- **Shared hosting (1 repo, 2 target):** web statis + API Node (subdomain) di bawah.
+
+### Shared hosting (cPanel "Setup Node.js App")
+
+Prasyarat: Node >=20, terminal, npm. Repo Git tetap sama (monorepo).
+
+1. **Build lokal (dari repo ini):**
+
+   ```bash
+   pnpm install --frozen-lockfile
+   pnpm --filter @formasiku/api prisma:generate
+   pnpm --filter @formasiku/api build
+   ```
+
+   Build web dengan URL API (di-bake saat build). PowerShell:
+
+   ```powershell
+   $env:VITE_API_BASE_URL='https://api.domainanda.com/api/v1'; pnpm --filter @formasiku/web build
+   ```
+
+2. **Migrasi DB prod (sekali, dari lokal):** set `DATABASE_URL` Supabase pooler prod, lalu `pnpm --filter @formasiku/api prisma:migrate:deploy`. Data sudah ada (tanpa import ulang) kecuali dataset berubah.
+
+3. **Web (statis):** upload isi `apps/web/dist/` ke docroot domain utama (`public_html`). File `.htaccess` ikut untuk SPA fallback (refresh `/formasi/:id`).
+
+4. **API (subdomain, cPanel Setup Node.js App):**
+   - Upload isi `apps/api` yang dibutuhkan: `dist/`, `prisma/`, `package.json` (tanpa `node_modules`, `src`, `.env`).
+   - cPanel > Setup Node.js App: Node 20+, mode Production, Application root = folder API, Application URL = `api.domainanda.com`, Startup file = `dist/main.js`.
+   - Env di cPanel: `DATABASE_URL` (Supabase `:5432`), `WEB_ORIGIN=https://domainanda.com`, `NODE_ENV=production` (`PORT` disediakan hosting; kode sudah membacanya).
+   - Di terminal virtual env app: `npm install` lalu `npx prisma generate`, lalu Restart app.
+
+5. **Smoke test:** `https://api.domainanda.com/health`, `https://api.domainanda.com/api/v1/dashboard/summary` (total 7243), buka web + filter + refresh halaman detail.
+
+Catatan: `WEB_ORIGIN` harus sama persis dengan origin web (scheme+host). Jika URL API berubah, build ulang & upload ulang web.
